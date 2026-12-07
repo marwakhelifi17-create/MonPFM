@@ -26,6 +26,18 @@ jobs:
       # Autorise Internet dans l'APK (connexion, groupes, visioconférence)
       - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
       - run: flutter pub get
+            # Force compileSdk 36 pour tous les plugins Android (corrige l'erreur file_picker)
+      - run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/force-sdk.gradle <<'EOF'
+          gradle.allprojects { p ->
+            p.afterEvaluate {
+              if (p.plugins.hasPlugin('com.android.library') || p.plugins.hasPlugin('com.android.application')) {
+                p.android.compileSdk = 36
+              }
+            }
+          }
+          EOF
       - run: dart run flutter_launcher_icons
         continue-on-error: true
       - run: flutter build apk --release
