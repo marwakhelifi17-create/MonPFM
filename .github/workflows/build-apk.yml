@@ -1,0 +1,47 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # nécessaire pour publier l'APK dans « Releases »
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # Génère les fichiers Android manquants (lib/ et pubspec.yaml sont conservés)
+      - run: flutter create --platforms=android --project-name monpfm --org ma.monpfm .
+      - run: sed -i 's/android:label="[^"]*"/android:label="MonPFM"/' android/app/src/main/AndroidManifest.xml
+      # Autorise Internet dans l'APK (connexion, groupes, visioconférence)
+      - run: sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons
+        continue-on-error: true
+      - run: flutter build apk --release
+      - run: cp build/app/outputs/flutter-apk/app-release.apk MonPFM.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MonPFM-apk
+          path: MonPFM.apk
+      # Publie l'APK dans l'onglet « Releases » : lien de téléchargement direct, installable sur téléphone
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: MonPFM (APK Android)
+          body: |
+            Dernière version de l'application Android MonPFM.
+            Télécharge `MonPFM.apk` sur ton téléphone puis installe-le
+            (autorise « sources inconnues » si Android le demande).
+          files: MonPFM.apk
+          make_latest: true

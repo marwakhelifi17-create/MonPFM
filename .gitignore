@@ -1,0 +1,15 @@
+.dart_tool/
+build/
+.flutter-plugins*
+.packages
+*.iml
+.idea/
+android/local.properties
+# Plateformes générées par `flutter create` (recréées par les workflows)
+android/
+web/
+windows/
+ios/
+pubspec.lock
+.dart_tool/
+*.apk
